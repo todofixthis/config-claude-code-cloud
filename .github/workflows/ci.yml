@@ -25,7 +25,7 @@ env:
 jobs:
   shell:
     name: Shell scripts
-    # ubuntu-24.04, not ubuntu-latest: the preinstalled shellcheck comes from
+    # ubuntu-26.04, not ubuntu-latest: the preinstalled shellcheck comes from
     # Ubuntu's own packages, so its version changes only with this label.
     runs-on: ubuntu-26.04
     timeout-minutes: 10
