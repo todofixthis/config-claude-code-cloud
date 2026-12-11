@@ -1,0 +1,7 @@
+# actionlint 1.7.12 doesn't know the ubuntu-26.04 GitHub-hosted runner label
+# yet, so it reports the label as unknown. Listing it here as a known label
+# keeps the Workflows job green. Delete this file once ACTIONLINT_VERSION in
+# ci.yml is a release that knows ubuntu-26.04.
+self-hosted-runner:
+  labels:
+    - ubuntu-26.04
