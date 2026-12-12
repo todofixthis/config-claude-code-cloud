@@ -13,8 +13,8 @@
 # config-claude's workflow runs only when CLAUDE.shared.md changes, so a
 # broken call there can go unnoticed for weeks. To rename this script or
 # change its call: add the new form alongside the old, switch config-claude's
-# workflow and dispatch it, then remove the old form. Update this repo's
-# workflow `paths:`, README.md and cloud/pointer.sh's comment too.
+# workflow and dispatch it, then remove the old form. Search both repos for
+# the old path: docs and this repo's workflow `paths:` name it too.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
