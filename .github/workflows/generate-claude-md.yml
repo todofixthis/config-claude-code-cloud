@@ -7,6 +7,7 @@ on:
       - .github/workflows/generate-claude-md.yml
       - cloud/CLAUDE.cloud-only.md
       - cloud/generate-claude-md.sh
+      - cloud/publish-claude-md.sh
   workflow_dispatch: {}
 
 # Default GITHUB_TOKEN goes unused below — the checkout and push both run
@@ -38,29 +39,4 @@ jobs:
           token: ${{ steps.bot-token.outputs.token }}
 
       - name: Regenerate, commit, and push
-        run: |
-          git config user.name "config-claude-md-bot[bot]"
-          git config user.email "config-claude-md-bot[bot]@users.noreply.github.com"
-          bash cloud/generate-claude-md.sh
-          for attempt in 1 2 3 4 5; do
-            git add cloud/CLAUDE.md
-            if git diff --cached --quiet; then
-              echo "⏭️ no changes to cloud/CLAUDE.md"
-              exit 0
-            fi
-            version="$(date -u +%Y-%m-%d)-$(git rev-parse --short HEAD)"
-            sed -i "s/^# Bootstrap version: .*/# Bootstrap version: ${version}/" cloud/pointer.sh
-            git add cloud/pointer.sh
-            git commit -m "Regenerate cloud/CLAUDE.md"
-            if git push; then
-              echo "✅ pushed regenerated cloud/CLAUDE.md"
-              exit 0
-            fi
-            echo "⚠️ push rejected (attempt ${attempt}/5) — re-syncing with origin/main and retrying"
-            git fetch origin main
-            git reset --hard origin/main
-            bash cloud/generate-claude-md.sh
-            sleep 2
-          done
-          echo "❌ giving up after 5 attempts"
-          exit 1
+        run: bash cloud/publish-claude-md.sh
