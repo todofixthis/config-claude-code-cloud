@@ -162,9 +162,10 @@ jobs:
         run: |
           # npm before 11.10.0 ignores min-release-age without a word.
           node -e '
-            const [major, minor] = process.argv[1].split(".").map(Number);
+            const version = process.argv[1];
+            const [major, minor] = version.split(".").map(Number);
             if (major < 11 || (major === 11 && minor < 10)) {
-              console.error(`❌ npm ${process.argv[1]} ignores min-release-age; it needs 11.10.0 or newer`);
+              console.error("❌ npm " + version + " ignores min-release-age; it needs 11.10.0 or newer");
               process.exit(1);
             }' "$(npm --version)"
           npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict
