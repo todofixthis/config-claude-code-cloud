@@ -153,9 +153,20 @@ jobs:
           node-version: 26.15.0
 
       # No file argument: given one, the validator checks it as global config
-      # rather than repo config.
+      # rather than repo config. npx resolves Renovate's dependencies afresh on
+      # every run, so the step holds them to releases at least 3 days old, the
+      # cooldown renovate.json gives the pin itself.
       - name: Run renovate-config-validator
+        env:
+          NPM_CONFIG_MIN_RELEASE_AGE: "3"
         run: |
+          # npm before 11.10.0 ignores min-release-age without a word.
+          node -e '
+            const [major, minor] = process.argv[1].split(".").map(Number);
+            if (major < 11 || (major === 11 && minor < 10)) {
+              console.error(`❌ npm ${process.argv[1]} ignores min-release-age; it needs 11.10.0 or newer`);
+              process.exit(1);
+            }' "$(npm --version)"
           npx --yes --package "renovate@${RENOVATE_VERSION}" -- renovate-config-validator --strict
           echo "✅ renovate.json passes"
 
