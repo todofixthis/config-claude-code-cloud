@@ -185,7 +185,7 @@ ACTIONLINT_PID=$!
     ARCH=$(dpkg --print-architecture)
     TRUFFLEHOG_TMP=$(mktemp -d) || exit 1
     trap 'rm -rf "${TRUFFLEHOG_TMP}"' EXIT
-    COSIGN_TAG=v3.1.3
+    COSIGN_TAG=v3.1.6
     COSIGN_BIN="cosign-linux-${ARCH}" &&
     COSIGN_URL="https://github.com/sigstore/cosign/releases/download/${COSIGN_TAG}" &&
     curl -sSfLo "${TRUFFLEHOG_TMP}/${COSIGN_BIN}" "${COSIGN_URL}/${COSIGN_BIN}" &&
