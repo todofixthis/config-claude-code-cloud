@@ -15,6 +15,9 @@ concurrency:
 # for this file; keep the comment directly above its variable. Node is pinned
 # in the Renovate config job, where Renovate's github-actions manager tracks it.
 env:
+  # cloud/setup.sh reads this value too, to install the same actionlint in
+  # sessions. The Workflows job checks it still can: keep it unquoted, with no
+  # trailing comment, and don't add another ACTIONLINT_VERSION key to this file.
   # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
   ACTIONLINT_VERSION: 1.7.12
   # renovate: datasource=npm depName=renovate
@@ -76,6 +79,28 @@ jobs:
         run: |
           "$RUNNER_TEMP/actionlint"
           echo "✅ workflows pass"
+
+      # Runs cloud/setup.sh's own sed expression, read from its source, so a
+      # change to either file that stops setup.sh reading the pin fails here.
+      - name: Check cloud/setup.sh can read ACTIONLINT_VERSION
+        run: |
+          assignment=$(grep -m1 "^ *ACTIONLINT_VERSION_SED='" cloud/setup.sh) || {
+            echo "❌ cloud/setup.sh has no ACTIONLINT_VERSION_SED assignment"
+            exit 1
+          }
+          # Single quotes match setup.sh's call literally, unexpanded.
+          # shellcheck disable=SC2016
+          grep -qF '| sed -n "${ACTIONLINT_VERSION_SED}")' cloud/setup.sh || {
+            echo "❌ cloud/setup.sh no longer reads the pin with ACTIONLINT_VERSION_SED"
+            exit 1
+          }
+          eval "$assignment"
+          parsed=$(sed -n "$ACTIONLINT_VERSION_SED" .github/workflows/ci.yml)
+          if [ "$parsed" != "$ACTIONLINT_VERSION" ]; then
+            echo "❌ cloud/setup.sh would read '${parsed}' from ci.yml, not ${ACTIONLINT_VERSION}"
+            exit 1
+          fi
+          echo "✅ cloud/setup.sh reads ACTIONLINT_VERSION ${parsed}"
 
       # A job missing from gate's needs never blocks a merge, since gate is the
       # only required check.

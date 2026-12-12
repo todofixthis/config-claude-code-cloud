@@ -56,6 +56,15 @@
       ]
     },
     {
+      "description": "Remind that cloud/setup.sh installs the actionlint ci.yml pins, so a bump reaches sessions only once setup re-runs.",
+      "matchDepNames": [
+        "rhysd/actionlint"
+      ],
+      "prBodyNotes": [
+        "⚠️ cloud/setup.sh installs this actionlint too. Sessions keep the old release until the ~7-day setup cache rebuild. To apply it sooner, bump `cloud/pointer.sh`'s version comment in a follow-up PR after merging, then re-paste it into the environment's Setup script field (README.md, \"Making changes\")."
+      ]
+    },
+    {
       "description": "Bump the trufflehog action and the image ci.yml runs it with together, so they don't drift apart.",
       "groupName": "trufflehog",
       "matchDepNames": [
