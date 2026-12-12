@@ -49,7 +49,7 @@ The workflow needs two credentials, for two unrelated reasons: a PAT to read `to
 5. From the App's settings page, **Install App** on `todofixthis/config-claude-code-cloud` only — it never needs `todofixthis/config-claude` itself.
 6. In this repo's **Settings → Rules → Rulesets → main**, add the App to the **Bypass list** with bypass mode **Always**.
 7. In this repo's own **Settings → Secrets and variables → Actions**, add a **New repository variable** named `CLAUDE_MD_BOT_CLIENT_ID` (the Client ID, on the App's settings page; it isn't sensitive), and a **New repository secret** named `CLAUDE_MD_BOT_APP_PRIVATE_KEY` (the private key file downloaded in step 4, pasted whole).
-8. In `todofixthis/config-claude`'s own **Settings → Secrets and variables → Actions**, add the App's ID or Client ID and its private key, under the names its workflow's `create-github-app-token` step reads. Its workflow generates its own installation token from the same App to push here.
+8. Repeat step 7 in `todofixthis/config-claude`'s own **Settings → Secrets and variables → Actions**. Its workflow generates its own installation token from the same App to push here.
 
 Once both are set up, any push to `main` that changes `cloud/CLAUDE.cloud-only.md`, `cloud/generate-claude-md.sh`, or the workflow file triggers this repo's workflow (as does a push to `todofixthis/config-claude`'s `main` that changes `CLAUDE.shared.md`). You can also fire either manually from the Actions tab (`workflow_dispatch`) to confirm it's wired up — but only after merging the workflow file to `main`; `workflow_dispatch` isn't available for a workflow that only exists on a branch.
 
