@@ -14,7 +14,7 @@
 # pull request, then re-paste this file into the environment dialog to force
 # a fresh run. A cloud/CLAUDE.md regeneration bumps the comment itself, so
 # only the re-paste is left. Keep the "# Bootstrap version:" prefix as is:
-# .github/workflows/generate-claude-md.yml's sed matches it.
+# cloud/publish-claude-md.sh's sed matches it.
 
 # Download to a file before running it: piped straight into bash, the fetch
 # would stay open while setup.sh runs, and the time limit could cut the

@@ -2,12 +2,11 @@
 # Regenerates cloud/CLAUDE.md from cloud/CLAUDE.cloud-only.md
 # (todofixthis/config-claude-code-cloud) and CLAUDE.shared.md, fetched live
 # from todofixthis/config-claude (private — never mirrored into
-# todofixthis/config-claude-code-cloud) via the GitHub Contents API. Locally
-# this uses your own `gh auth login`. Two workflows run it: this repo's
-# generate-claude-md.yml sets GH_TOKEN from the CONFIG_CLAUDE_READ_TOKEN
-# secret (see README.md for how to create it), and todofixthis/config-claude's
-# generate-and-publish-claude-md.yml from its own GITHUB_TOKEN. Change the
-# output here only: neither workflow builds it itself.
+# todofixthis/config-claude-code-cloud) via the GitHub Contents API, at
+# CONFIG_CLAUDE_REF (default: main). Locally this uses your own
+# `gh auth login`. In CI, cloud/publish-claude-md.sh runs it; see that file
+# for which workflows call it and the token each one uses. Change the output
+# here only: nothing else builds it.
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -20,7 +19,7 @@ trap 'rm -f "$tmp"' EXIT
     echo
     cat CLAUDE.cloud-only.md
     echo
-    gh api repos/todofixthis/config-claude/contents/CLAUDE.shared.md --jq '.content' | base64 -d
+    gh api "repos/todofixthis/config-claude/contents/CLAUDE.shared.md?ref=${CONFIG_CLAUDE_REF:-main}" --jq '.content' | base64 -d
 } > "$tmp"
 
 mv "$tmp" CLAUDE.md
