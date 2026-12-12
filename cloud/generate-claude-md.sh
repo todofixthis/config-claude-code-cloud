@@ -3,8 +3,11 @@
 # (todofixthis/config-claude-code-cloud) and CLAUDE.shared.md, fetched live
 # from todofixthis/config-claude (private — never mirrored into
 # todofixthis/config-claude-code-cloud) via the GitHub Contents API. Locally
-# this uses your own `gh auth login`; in CI, the workflow sets GH_TOKEN from
-# the CONFIG_CLAUDE_READ_TOKEN secret — see README.md for how to create it.
+# this uses your own `gh auth login`. Two workflows run it: this repo's
+# generate-claude-md.yml sets GH_TOKEN from the CONFIG_CLAUDE_READ_TOKEN
+# secret (see README.md for how to create it), and todofixthis/config-claude's
+# generate-and-publish-claude-md.yml from its own GITHUB_TOKEN. Change the
+# output here only: neither workflow builds it itself.
 
 set -euo pipefail
 cd "$(dirname "$0")"
