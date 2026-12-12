@@ -10,7 +10,7 @@ on:
   workflow_dispatch: {}
 
 # Default GITHUB_TOKEN goes unused below — the checkout and push both run
-# as the CLAUDE_MD_BOT_APP_ID app instead, a bypass actor on main's ruleset
+# as the CLAUDE_MD_BOT_* App instead, a bypass actor on main's ruleset
 # (see README.md). contents: read is enough for whatever this token does touch.
 permissions:
   contents: read
@@ -29,7 +29,7 @@ jobs:
         id: bot-token
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3
         with:
-          app-id: ${{ secrets.CLAUDE_MD_BOT_APP_ID }}
+          client-id: ${{ vars.CLAUDE_MD_BOT_CLIENT_ID }}
           private-key: ${{ secrets.CLAUDE_MD_BOT_APP_PRIVATE_KEY }}
 
       - name: Checkout
