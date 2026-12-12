@@ -25,7 +25,7 @@
     }
   ],
   "dependencyDashboard": {
-    "footer": "Approve a sigstore/cosign bump only after todofixthis/config-paddock's has merged, and merge its PR only at config-paddock's COSIGN_VERSION (see cloud/setup.sh)."
+    "footer": "- [ ] <!-- manual job -->Check this box to trigger a request for Renovate to run again on this repository\n\nApprove a sigstore/cosign bump only after todofixthis/config-paddock's has merged, and merge its PR only at config-paddock's COSIGN_VERSION (see cloud/setup.sh)."
   },
   "extends": [
     "config:recommended",
