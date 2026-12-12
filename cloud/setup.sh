@@ -129,6 +129,35 @@ LEFTHOOK_PID=$!
 ) || log "warning: hadolint install failed, continuing" &
 HADOLINT_PID=$!
 
+# actionlint: GitHub Actions workflow linter, verified against the release's
+# checksum file. Unlike latest_release_tag's tools, it installs the
+# ACTIONLINT_VERSION this repo's ci.yml pins on main, so sessions lint with
+# CI's release, not a newer one CI hasn't been checked against. A Renovate
+# bump of that pin reaches sessions only once setup re-runs (see README.md,
+# "Making changes"). Steps are chained with && (see the top of the file).
+(
+    ACTIONLINT_TMP=$(mktemp -d) || exit 1
+    trap 'rm -rf "${ACTIONLINT_TMP}"' EXIT
+    # ci.yml's Workflows job runs this expression, read from this line, to
+    # check the pin stays readable: keep it a single-quoted one-line assignment,
+    # and the sed below reading it as is.
+    ACTIONLINT_VERSION_SED='s/^ *ACTIONLINT_VERSION: *\([0-9.]*\) *$/\1/p'
+    ACTIONLINT_VERSION=$(curl -fsSL "${REPO_RAW%/cloud}/.github/workflows/ci.yml" \
+        | sed -n "${ACTIONLINT_VERSION_SED}") &&
+    [ -n "${ACTIONLINT_VERSION}" ] &&
+    ACTIONLINT_TARBALL="actionlint_${ACTIONLINT_VERSION}_linux_$(dpkg --print-architecture).tar.gz" &&
+    ACTIONLINT_URL="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}" &&
+    curl -sSfLo "${ACTIONLINT_TMP}/${ACTIONLINT_TARBALL}" "${ACTIONLINT_URL}/${ACTIONLINT_TARBALL}" &&
+    curl -sSfLo "${ACTIONLINT_TMP}/checksums.txt" "${ACTIONLINT_URL}/actionlint_${ACTIONLINT_VERSION}_checksums.txt" &&
+    # Exact-match lookup: fails on a missing entry, not only a wrong hash
+    awk -v f="${ACTIONLINT_TARBALL}" -v d="${ACTIONLINT_TMP}" \
+        '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
+        "${ACTIONLINT_TMP}/checksums.txt" | sha256sum -c - &&
+    tar -xzf "${ACTIONLINT_TMP}/${ACTIONLINT_TARBALL}" -C "${ACTIONLINT_TMP}" actionlint &&
+    install -m 0755 "${ACTIONLINT_TMP}/actionlint" /usr/local/bin/actionlint
+) || log "warning: actionlint install failed, continuing" &
+ACTIONLINT_PID=$!
+
 # trufflehog: secret scanner, from the latest release's tarball, verified
 # against that release's checksum file (its install script is served from
 # the repo's main branch, unpinned), and that checksum file against
@@ -143,14 +172,15 @@ HADOLINT_PID=$!
 # are deprecated, which is expected while trufflehog publishes no
 # .sigstore.json bundle. Steps are chained with && (see the top of the file).
 #
-# cosign is pinned, unlike this file's other tools, so a release dropping
-# those flags can't arrive unannounced and silently stop trufflehog
-# installing. Keep COSIGN_TAG at todofixthis/config-paddock's COSIGN_VERSION
-# (here with a v prefix: v3.1.3 for 3.1.3), which Renovate bumps and that
-# repo's CI tests. Renovate tracks COSIGN_TAG too, holding each bump on its
-# Dependency Dashboard: approve it only after todofixthis/config-paddock's
-# has merged. Keep the line as COSIGN_TAG=vX.Y.Z, unquoted: renovate.json's
-# regex matches it literally, and silently stops tracking cosign otherwise.
+# cosign is pinned here, unlike this file's other tools (actionlint follows
+# ci.yml's pin), so a release dropping those flags can't arrive unannounced
+# and silently stop trufflehog installing. Keep COSIGN_TAG at
+# todofixthis/config-paddock's COSIGN_VERSION (here with a v prefix: v3.1.3
+# for 3.1.3), which Renovate bumps and that repo's CI tests. Renovate tracks
+# COSIGN_TAG too, holding each bump on its Dependency Dashboard: approve it
+# only after todofixthis/config-paddock's has merged. Keep the line as
+# COSIGN_TAG=vX.Y.Z, unquoted: renovate.json's regex matches it literally, and
+# silently stops tracking cosign otherwise.
 (
     ARCH=$(dpkg --print-architecture)
     TRUFFLEHOG_TMP=$(mktemp -d) || exit 1
@@ -216,7 +246,7 @@ TRUFFLEHOG_PID=$!
 ) &
 UV_PID=$!
 
-wait "$APT_PID" "$LEFTHOOK_PID" "$HADOLINT_PID" "$TRUFFLEHOG_PID" "$UV_PID"
+wait "$APT_PID" "$ACTIONLINT_PID" "$LEFTHOOK_PID" "$HADOLINT_PID" "$TRUFFLEHOG_PID" "$UV_PID"
 
 # The image ships Node 24 in /opt/node24 beside its default Node 22, which
 # current Renovate can't run on. The session's PATH is baked into
