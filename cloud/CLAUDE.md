@@ -33,6 +33,12 @@ Some cloud session types — an automated PR/issue-driving session, for one — 
 
 The MCP tools don't cover everything `gh` does — reading check-run annotations, for one, as of September 2026 — so check the tools you were given, deferred ones included, rather than assume a gap still holds. A prompt that bans `gh` usually bans direct GitHub API calls too, so `curl` is no way round a gap. Where a gap could change the answer, say what you couldn't read and ask the user to paste it or confirm you should go on without it — never to lift the ban.
 
+# Subagents a commit waits on: run them in the foreground
+
+Cloud sessions run a Stop hook, `~/.claude/stop-hook-git-check.sh`, that blocks ending a turn while work is uncommitted, untracked or unpushed, and tells you to commit and push. Following it while a background subagent is still running publishes work that subagent's result was meant to shape: a commit before a review's findings arrive, or an implementer's half-written edits. So spawn any subagent the next commit or push waits on — the surrogate review, for one — with `run_in_background: false`, whether or not the hook would fire; several foreground calls in one message still run in parallel. Commit and push only once its result is in and acted on — for a review, every finding answered.
+
+If the hook fires while such a subagent is still running in the background, don't commit or push: say you're waiting on it and end the turn again. The hook lets the next stop through, and the subagent's completion wakes you.
+
 # About the user
 
 - Phoenix, Principal Software Engineer - pitch explanations there and skip the fundamentals
