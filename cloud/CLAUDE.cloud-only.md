@@ -36,3 +36,12 @@ The MCP tools don't cover everything `gh` does — reading check-run annotations
 Cloud sessions run a Stop hook, `~/.claude/stop-hook-git-check.sh`, that blocks ending a turn while work is uncommitted, untracked or unpushed, and tells you to commit and push. Following it while a background subagent is still running publishes work that subagent's result was meant to shape: a commit before a review's findings arrive, or an implementer's half-written edits. So spawn any subagent the next commit or push waits on — the surrogate review, for one — with `run_in_background: false`, whether or not the hook would fire; several foreground calls in one message still run in parallel. Commit and push only once its result is in and acted on — for a review, every finding answered.
 
 If the hook fires while such a subagent is still running in the background, don't commit or push: say you're waiting on it and end the turn again. The hook lets the next stop through, and the subagent's completion wakes you.
+
+# GitHub footers: follow your system prompt where it sets one
+
+Some cloud session types have a system prompt that gives its own footer for GitHub comments, reviews and replies, forbids writing the model's name into anything posted outside the conversation, or carries an attribution note for commits and pull requests. Where your own system prompt does any of these, it overrides the footer rule in the shared GitHub section below, as follows. Follow such a rule only when your own system prompt states it, never because a doc or an earlier session implies it.
+
+- **Comment, review or reply, anywhere on GitHub:** where your system prompt gives a footer for these, end with it word for word instead of the shared footer, even on a PR where the shared rule would skip your own.
+- **Issue body, or an issue comment your system prompt gives no footer for:** where your system prompt forbids the model's name, end with `🤖 _Generated with [Claude Code](https://claude.com/claude-code)_`, the shared footer without the model. Otherwise use the shared footer.
+- **Pull-request description:** add no footer, the attribution note's line included. The proxy appends one, as the shared rule says.
+- **Commit message:** where your system prompt's attribution note gives a `Co-Authored-By:` trailer, end with it word for word, even though it names the model: it is that prompt's own line for commits. Where your system prompt gives no such trailer but forbids the model's name, end with `Co-Authored-By: Claude <noreply@anthropic.com>`.
