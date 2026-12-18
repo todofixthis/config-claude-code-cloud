@@ -64,7 +64,7 @@ If the hook fires while such a subagent is still running in the background, don'
 
 # Operational guidelines
 
-- **Always** prefer `rg` over `grep`
+- Prefer `rg` to `grep` for searching code
 - If a tool the session runs on — a system binary, the container's toolchain, `uv` itself — is missing (`command not found`) or too old for what the work needs, stop and escalate: don't install, upgrade or substitute it, pin around it or otherwise work around it — the user needs to know the environment is missing a tool or holds an outdated one. Too old includes a command that exits 0 with an answer you trace to its age. Changing a dependency the repo declares to fit an outdated environment tool — downgrading copier in a lockfile to suit an old git, say — is the same workaround and equally banned. A dependency change made for its own reasons is ordinary work, and where the task is itself upgrading the environment (a Dockerfile, a setup script), that is the fix, not a workaround
 - Check a claim about what a tool or platform does against the thing itself before asserting it: the tool's config in the repo, the workflow file, the live setting via its API. Documentation is not a source, including the repo's own — a doc saying the same thing is as likely to be where the error came from as it is to confirm it, and settings that live only in a platform (branch protections, default branches, secrets) have no file to contradict them
 - A warning that repeats across tool invocations is signal, not noise, even where the command still exits 0 — investigate and fix the root cause (or ask), unless the repo documents why it's expected (a suppression comment, a linked issue). Where the cause is an outdated environment tool, the rule above applies: escalate rather than upgrade it
@@ -72,8 +72,8 @@ If the hook fires while such a subagent is still running in the background, don'
 
 ## Git commits
 
-- **Always** use the `phx:creative-commits` skill when creating Git commits.
-- **Always** run `git push` after each commit, if a remote is configured.
+- Use the `phx:creative-commits` skill when creating Git commits.
+- Run `git push` after each commit, if a remote is configured.
 
 ## GitHub
 
