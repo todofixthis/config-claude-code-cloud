@@ -36,3 +36,13 @@ The MCP tools don't cover everything `gh` does — reading check-run annotations
 Cloud sessions run a Stop hook, `~/.claude/stop-hook-git-check.sh`, that blocks ending a turn while work is uncommitted, untracked or unpushed, and tells you to commit and push. Following it while a background subagent is still running publishes work that subagent's result was meant to shape: a commit before a review's findings arrive, or an implementer's half-written edits. So spawn any subagent the next commit or push waits on — the surrogate review, for one — with `run_in_background: false`, whether or not the hook would fire; several foreground calls in one message still run in parallel. Commit and push only once its result is in and acted on — for a review, every finding answered.
 
 If the hook fires while such a subagent is still running in the background, don't commit or push: say you're waiting on it and end the turn again. The hook lets the next stop through, and the subagent's completion wakes you.
+
+# Subagents: each one starts with the session's whole context
+
+A subagent's first request carries the session's instructions, skill listing and tool definitions before it reads anything. In December 2026, in a session with five repositories attached, that was about 95,000 input tokens per subagent, whichever model ran it, including one that read three short files and answered four questions. That session fanned out a dozen or more subagents at a time and hit the account's spend limit twice, which stops every running subagent mid-task. A session with less attached carries less, but the rule below holds there too.
+
+So count subagents before a task that fans out, and give several small jobs to one subagent, in one brief, unless a job must stay ignorant of another's inputs. Where the count is still above ten, say the count and what the subagents are for in your message before you start them, then start them.
+
+A reviewer that has finished a round takes the next round by `SendMessage`, which reads its earlier context from cache, not as a fresh subagent. Its reply arrives as a later message, so a commit that waits on the review still waits: don't commit until that reply is in and acted on. Where `SendMessage` is not among your tools, deferred ones included, spawn a fresh reviewer in the foreground and give it the earlier findings.
+
+None of this changes which reviews this file requires or who reads what: one reviewer still takes one audience's artefacts, never both audiences'.
