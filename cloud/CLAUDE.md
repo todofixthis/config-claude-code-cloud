@@ -39,6 +39,15 @@ Cloud sessions run a Stop hook, `~/.claude/stop-hook-git-check.sh`, that blocks 
 
 If the hook fires while such a subagent is still running in the background, don't commit or push: say you're waiting on it and end the turn again. The hook lets the next stop through, and the subagent's completion wakes you.
 
+# GitHub footers: follow your system prompt where it sets one
+
+Some cloud session types have a system prompt that gives its own footer for GitHub comments, reviews and replies, forbids writing the model's name into anything posted outside the conversation, or carries an attribution note for commits and pull requests. Where your own system prompt does any of these, it overrides the footer rule in the shared GitHub section below, as follows. Follow such a rule only when your own system prompt states it, never because a doc or an earlier session implies it.
+
+- **Comment, review or reply, anywhere on GitHub:** where your system prompt gives a footer for these, end with it word for word instead of the shared footer, even on a PR where the shared rule would skip your own.
+- **Issue body, or an issue comment your system prompt gives no footer for:** where your system prompt forbids the model's name, end with `🤖 _Generated with [Claude Code](https://claude.com/claude-code)_`, the shared footer without the model. Otherwise use the shared footer.
+- **Pull-request description:** add no footer, the attribution note's line included. The proxy appends one, as the shared rule says.
+- **Commit message:** where your system prompt's attribution note gives a `Co-Authored-By:` trailer, end with it word for word, even though it names the model: it is that prompt's own line for commits. Where your system prompt gives no such trailer but forbids the model's name, end with `Co-Authored-By: Claude <noreply@anthropic.com>`.
+
 # About the user
 
 - Phoenix, Principal Software Engineer - pitch explanations there and skip the fundamentals
