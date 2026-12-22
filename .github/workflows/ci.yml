@@ -23,7 +23,7 @@ env:
   # renovate: datasource=npm depName=renovate
   RENOVATE_VERSION: 45.43.4
   # renovate: datasource=docker depName=ghcr.io/trufflesecurity/trufflehog
-  TRUFFLEHOG_VERSION: 3.100.1
+  TRUFFLEHOG_VERSION: 3.100.2
 
 jobs:
   shell:
@@ -187,7 +187,7 @@ jobs:
       # unknown ones come from failed verification calls such as a network
       # error, so failing on either would fail PRs with nothing wrong in them.
       - name: Run trufflehog
-        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           extra_args: --results=verified
           version: ${{ env.TRUFFLEHOG_VERSION }}
