@@ -27,6 +27,14 @@ A non-zero exit means it didn't start: read `/tmp/dockerd.log` and escalate, rat
 
 Image pulls from Docker Hub work through the proxy, but processes inside a container have no outbound network: no proxy variables or CA bundle reach them, so a `docker build` step running `pip install`, `apt-get` or `npm ci` fails. Escalate that rather than injecting proxy settings or the CA, or editing the repo's Dockerfile to suit the environment.
 
+# Linting GitHub Actions workflows: arbitre, not actionlint
+
+`arbitre` is the workflow linter in cloud sessions: a maintained fork of `actionlint`, called `jactionlint` before version 3. Use it wherever you would run `actionlint`, whose development has stalled; don't install `actionlint`.
+
+After changing a workflow, a composite action or `.github/dependabot.yml`, run `arbitre --profile correctness` from inside that repository, with no path (it rejects a directory). If the repository's config file (`.github/arbitre.y*ml`, or `.github/actionlint.y*ml` where that doesn't exist) sets `profile`, run plain `arbitre` instead, since the option overrides it.
+
+Exit 0 means no errors and 1 means it found some; any other code means the lint didn't run properly. If it notes that `shellcheck` was not found, it skipped most checks of `run:` scripts, whatever the exit code. Each finding ends with its rule ID in brackets, which `arbitre --explain <rule-id>` documents. If a finding looks wrong, `arbitre` may be at fault: ask the user before changing a valid workflow or silencing the rule.
+
 # `gh` CLI: check, don't assume
 
 Some cloud session types — an automated PR/issue-driving session, for one — have a system prompt that forbids `gh` for GitHub work and names the GitHub MCP tools instead, even where a working `gh` is installed and the same prompt's environment notes list it. Follow that ban only when your own system prompt states it, never because a doc, an earlier session or another tool implies it. Unlike the shared "command not found" rule, the ban doesn't block you: the prompt names the substitute up front, so use it.
