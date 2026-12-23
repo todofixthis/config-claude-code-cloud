@@ -14,19 +14,19 @@
 #
 # Requires "Custom" network access with the Trusted defaults included, plus
 # rekor.sigstore.dev and tuf-repo-cdn.sigstore.dev (for verifying
-# trufflehog's signature).
+# arbitre's and trufflehog's signatures).
 
 set -uo pipefail
 
 # Stage 1's installs each run in a background subshell, whose PID the wait
-# after them must list. Most are guarded by `|| log` (uv's and apt's log per
-# step), and bash ignores set -e in a subshell on the left of ||, so adding it
-# there silently changes nothing. An install that must stop at its first failure
-# instead ends every step but the last with &&, so a failure skips the rest
-# and logs the warning; cleanup goes in an EXIT trap, so the chain stays the
-# subshell's last command. A subshell holding several such chains, as apt's
-# does, wraps each in { } with its own `|| log` instead, so no warning depends
-# on which chain runs last.
+# after them must list. Most are guarded by `|| log` (uv's, apt's and the
+# signed tools' log per step), and bash ignores set -e in a subshell on the
+# left of ||, so adding it there silently changes nothing. An install that must
+# stop at its first failure instead ends every step but the last with &&, so a
+# failure skips the rest and logs the warning; cleanup goes in an EXIT trap, so
+# the chain stays the subshell's last command. A subshell holding several such
+# chains, as apt's and the signed tools' do, wraps each in { } with its own `||
+# log` instead, so no warning depends on which chain runs last.
 
 log() { echo "[setup] $*"; }
 
@@ -129,94 +129,113 @@ LEFTHOOK_PID=$!
 ) || log "warning: hadolint install failed, continuing" &
 HADOLINT_PID=$!
 
-# actionlint: GitHub Actions workflow linter, verified against the release's
-# checksum file. Unlike latest_release_tag's tools, it installs the
-# ACTIONLINT_VERSION this repo's ci.yml pins on main, so sessions lint with
-# CI's release, not a newer one CI hasn't been checked against. A Renovate
-# bump of that pin reaches sessions only once setup re-runs (see README.md,
-# "Making changes"). Steps are chained with && (see the top of the file).
-(
-    ACTIONLINT_TMP=$(mktemp -d) || exit 1
-    trap 'rm -rf "${ACTIONLINT_TMP}"' EXIT
-    # ci.yml's Workflows job runs this expression, read from this line, to
-    # check the pin stays readable: keep it a single-quoted one-line assignment,
-    # and the sed below reading it as is.
-    ACTIONLINT_VERSION_SED='s/^ *ACTIONLINT_VERSION: *\([0-9.]*\) *$/\1/p'
-    ACTIONLINT_VERSION=$(curl -fsSL "${REPO_RAW%/cloud}/.github/workflows/ci.yml" \
-        | sed -n "${ACTIONLINT_VERSION_SED}") &&
-    [ -n "${ACTIONLINT_VERSION}" ] &&
-    ACTIONLINT_TARBALL="actionlint_${ACTIONLINT_VERSION}_linux_$(dpkg --print-architecture).tar.gz" &&
-    ACTIONLINT_URL="https://github.com/rhysd/actionlint/releases/download/v${ACTIONLINT_VERSION}" &&
-    curl -sSfLo "${ACTIONLINT_TMP}/${ACTIONLINT_TARBALL}" "${ACTIONLINT_URL}/${ACTIONLINT_TARBALL}" &&
-    curl -sSfLo "${ACTIONLINT_TMP}/checksums.txt" "${ACTIONLINT_URL}/actionlint_${ACTIONLINT_VERSION}_checksums.txt" &&
-    # Exact-match lookup: fails on a missing entry, not only a wrong hash
-    awk -v f="${ACTIONLINT_TARBALL}" -v d="${ACTIONLINT_TMP}" \
-        '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
-        "${ACTIONLINT_TMP}/checksums.txt" | sha256sum -c - &&
-    tar -xzf "${ACTIONLINT_TMP}/${ACTIONLINT_TARBALL}" -C "${ACTIONLINT_TMP}" actionlint &&
-    install -m 0755 "${ACTIONLINT_TMP}/actionlint" /usr/local/bin/actionlint
-) || log "warning: actionlint install failed, continuing" &
-ACTIONLINT_PID=$!
-
-# trufflehog: secret scanner, from the latest release's tarball, verified
-# against that release's checksum file (its install script is served from
-# the repo's main branch, unpinned), and that checksum file against
-# trufflehog's keyless cosign signature, requiring the certificate identity
-# the user confirmed (as in config-paddock's baseline image). cosign itself
+# arbitre and trufflehog, the two tools with a keyless cosign signature to
+# verify. They share a stage so that cosign, their largest download, is fetched
+# once. Each is its own { } || log step (see the top of the file), so neither
+# failure takes out the other; if cosign's step fails, both do. cosign itself
 # is checked only against its own release's checksums: an accepted bootstrap
-# exception, since verifying cosign needs a cosign already trusted. cosign
-# and its Sigstore cache (TUF_ROOT) live in the stage's temp directory, so
-# neither outlives the stage. Verifying needs rekor.sigstore.dev and
-# tuf-repo-cdn.sigstore.dev; without them trufflehog isn't installed and the
-# stage logs its warning. cosign warns that --certificate and --signature
-# are deprecated, which is expected while trufflehog publishes no
-# .sigstore.json bundle. Steps are chained with && (see the top of the file).
+# exception, since verifying cosign needs a cosign already trusted. cosign and
+# its Sigstore cache (TUF_ROOT) live in the stage's temp directory, so neither
+# outlives the stage. Verifying needs rekor.sigstore.dev and
+# tuf-repo-cdn.sigstore.dev; without them neither tool is installed. Both
+# certificate identities are ones the user confirmed, as in
+# todofixthis/config-paddock's baseline image: if one stops matching, ask the
+# user rather than changing it.
 #
-# cosign is pinned here, unlike this file's other tools (actionlint follows
-# ci.yml's pin), so a release dropping those flags can't arrive unannounced
-# and silently stop trufflehog installing. Keep COSIGN_TAG at
+# cosign is pinned here, unlike this file's other tools (arbitre follows
+# ci.yml's pin), so a release dropping the flags trufflehog's step uses can't
+# arrive unannounced and silently stop it installing. Keep COSIGN_TAG at
 # todofixthis/config-paddock's COSIGN_VERSION (here with a v prefix: v3.1.3
 # for 3.1.3), which Renovate bumps and that repo's CI tests. Renovate tracks
 # COSIGN_TAG too, holding each bump on its Dependency Dashboard: approve it
 # only after todofixthis/config-paddock's has merged. Keep the line as
 # COSIGN_TAG=vX.Y.Z, unquoted: renovate.json's regex matches it literally, and
-# silently stops tracking cosign otherwise.
+# silently stops tracking cosign otherwise. ci.yml's Workflows job reads it too.
+#
+# arbitre: GitHub Actions workflow linter, a maintained fork of actionlint.
+# Unlike latest_release_tag's tools, it installs the ARBITRE_VERSION this
+# repo's ci.yml pins on main, so sessions lint with CI's release, not a newer
+# one CI hasn't been checked against. A Renovate bump of that pin reaches
+# sessions only once setup re-runs (see README.md, "Making changes"). Its
+# identity names a branch, not a tag, so cosign alone accepts a genuine archive
+# of any other version: hence the comparison of the signed version with the pin.
+#
+# trufflehog: secret scanner, from the latest release's tarball, verified
+# against that release's checksum file (its install script is served from
+# the repo's main branch, unpinned), and that checksum file against
+# trufflehog's signature. cosign warns that --certificate and --signature
+# are deprecated, which is expected while trufflehog publishes no
+# .sigstore.json bundle.
 (
     ARCH=$(dpkg --print-architecture)
-    TRUFFLEHOG_TMP=$(mktemp -d) || exit 1
-    trap 'rm -rf "${TRUFFLEHOG_TMP}"' EXIT
+    SIGNED_TMP=$(mktemp -d) || {
+        log "warning: no temp directory for arbitre and trufflehog, skipping both"
+        exit 1
+    }
+    trap 'rm -rf "${SIGNED_TMP}"' EXIT
+    export TUF_ROOT="${SIGNED_TMP}/sigstore"
     COSIGN_TAG=v3.1.7
-    COSIGN_BIN="cosign-linux-${ARCH}" &&
-    COSIGN_URL="https://github.com/sigstore/cosign/releases/download/${COSIGN_TAG}" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/${COSIGN_BIN}" "${COSIGN_URL}/${COSIGN_BIN}" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/cosign_checksums.txt" "${COSIGN_URL}/cosign_checksums.txt" &&
-    awk -v f="${COSIGN_BIN}" -v d="${TRUFFLEHOG_TMP}" \
-        '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
-        "${TRUFFLEHOG_TMP}/cosign_checksums.txt" | sha256sum -c - &&
-    chmod +x "${TRUFFLEHOG_TMP}/${COSIGN_BIN}" &&
-    TRUFFLEHOG_TAG=$(latest_release_tag trufflesecurity/trufflehog) &&
-    [ -n "${TRUFFLEHOG_TAG}" ] &&
-    TRUFFLEHOG_VERSION="${TRUFFLEHOG_TAG#v}" &&
-    TRUFFLEHOG_TARBALL="trufflehog_${TRUFFLEHOG_VERSION}_linux_${ARCH}.tar.gz" &&
-    TRUFFLEHOG_URL="https://github.com/trufflesecurity/trufflehog/releases/download/${TRUFFLEHOG_TAG}" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/${TRUFFLEHOG_TARBALL}" "${TRUFFLEHOG_URL}/${TRUFFLEHOG_TARBALL}" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/checksums.txt" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/checksums.txt.sig" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt.sig" &&
-    curl -sSfLo "${TRUFFLEHOG_TMP}/checksums.txt.pem" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt.pem" &&
-    TUF_ROOT="${TRUFFLEHOG_TMP}/sigstore" timeout 120 "${TRUFFLEHOG_TMP}/${COSIGN_BIN}" verify-blob \
-        --certificate "${TRUFFLEHOG_TMP}/checksums.txt.pem" \
-        --signature "${TRUFFLEHOG_TMP}/checksums.txt.sig" \
-        --certificate-identity "https://github.com/trufflesecurity/trufflehog/.github/workflows/release.yml@refs/tags/${TRUFFLEHOG_TAG}" \
-        --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-        "${TRUFFLEHOG_TMP}/checksums.txt" &&
-    # Exact-match lookup: fails on a missing entry, not only a wrong hash
-    awk -v f="${TRUFFLEHOG_TARBALL}" -v d="${TRUFFLEHOG_TMP}" \
-        '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
-        "${TRUFFLEHOG_TMP}/checksums.txt" | sha256sum -c - &&
-    tar -xzf "${TRUFFLEHOG_TMP}/${TRUFFLEHOG_TARBALL}" -C "${TRUFFLEHOG_TMP}" trufflehog &&
-    install -m 0755 "${TRUFFLEHOG_TMP}/trufflehog" /usr/local/bin/trufflehog
-) || log "warning: trufflehog install failed, continuing" &
-TRUFFLEHOG_PID=$!
+    COSIGN_BIN="cosign-linux-${ARCH}"
+    COSIGN_URL="https://github.com/sigstore/cosign/releases/download/${COSIGN_TAG}"
+    {
+        curl -sSfLo "${SIGNED_TMP}/${COSIGN_BIN}" "${COSIGN_URL}/${COSIGN_BIN}" &&
+        curl -sSfLo "${SIGNED_TMP}/cosign_checksums.txt" "${COSIGN_URL}/cosign_checksums.txt" &&
+        # Exact-match lookup: fails on a missing entry, not only a wrong hash
+        awk -v f="${COSIGN_BIN}" -v d="${SIGNED_TMP}" \
+            '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
+            "${SIGNED_TMP}/cosign_checksums.txt" | sha256sum -c - &&
+        install -m 0755 "${SIGNED_TMP}/${COSIGN_BIN}" "${SIGNED_TMP}/cosign"
+    } || log "warning: cosign download failed, so arbitre and trufflehog will fail too"
+    {
+        # ci.yml's Workflows job reads this line, so that a new identity can't
+        # pass CI without reaching sessions: keep it on its own line, unquoted.
+        ARBITRE_IDENTITY=https://github.com/jdx/arbitre/.github/workflows/release-v3.yaml@refs/heads/main
+        # The same job runs this expression, read from this line, to check the pin
+        # stays readable: keep it a single-quoted one-line assignment, and the sed
+        # below reading it as is.
+        ARBITRE_VERSION_SED='s/^ *ARBITRE_VERSION: *\([0-9.]*\) *$/\1/p'
+        ARBITRE_VERSION=$(curl -fsSL "${REPO_RAW%/cloud}/.github/workflows/ci.yml" \
+            | sed -n "${ARBITRE_VERSION_SED}") &&
+        [ -n "${ARBITRE_VERSION}" ] &&
+        ARBITRE_TARBALL="arbitre_${ARBITRE_VERSION}_linux_${ARCH}.tar.gz" &&
+        ARBITRE_URL="https://github.com/jdx/arbitre/releases/download/v${ARBITRE_VERSION}" &&
+        curl -sSfLo "${SIGNED_TMP}/${ARBITRE_TARBALL}" "${ARBITRE_URL}/${ARBITRE_TARBALL}" &&
+        curl -sSfLo "${SIGNED_TMP}/packslip.sigstore.json" "${ARBITRE_URL}/packslip.sigstore.json" &&
+        timeout 120 "${SIGNED_TMP}/cosign" verify-blob-attestation \
+            --bundle "${SIGNED_TMP}/packslip.sigstore.json" \
+            --type https://packslip.dev/release/v1 \
+            --certificate-identity "${ARBITRE_IDENTITY}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "${SIGNED_TMP}/${ARBITRE_TARBALL}" &&
+        [ "$(jq -r '.dsseEnvelope.payload | @base64d | fromjson | .predicate.version' "${SIGNED_TMP}/packslip.sigstore.json")" = "${ARBITRE_VERSION}" ] &&
+        tar -xzf "${SIGNED_TMP}/${ARBITRE_TARBALL}" -C "${SIGNED_TMP}" arbitre &&
+        install -m 0755 "${SIGNED_TMP}/arbitre" /usr/local/bin/arbitre
+    } || log "warning: arbitre install failed, continuing"
+    {
+        TRUFFLEHOG_TAG=$(latest_release_tag trufflesecurity/trufflehog) &&
+        [ -n "${TRUFFLEHOG_TAG}" ] &&
+        TRUFFLEHOG_VERSION="${TRUFFLEHOG_TAG#v}" &&
+        TRUFFLEHOG_TARBALL="trufflehog_${TRUFFLEHOG_VERSION}_linux_${ARCH}.tar.gz" &&
+        TRUFFLEHOG_URL="https://github.com/trufflesecurity/trufflehog/releases/download/${TRUFFLEHOG_TAG}" &&
+        curl -sSfLo "${SIGNED_TMP}/${TRUFFLEHOG_TARBALL}" "${TRUFFLEHOG_URL}/${TRUFFLEHOG_TARBALL}" &&
+        curl -sSfLo "${SIGNED_TMP}/checksums.txt" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt" &&
+        curl -sSfLo "${SIGNED_TMP}/checksums.txt.sig" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt.sig" &&
+        curl -sSfLo "${SIGNED_TMP}/checksums.txt.pem" "${TRUFFLEHOG_URL}/trufflehog_${TRUFFLEHOG_VERSION}_checksums.txt.pem" &&
+        timeout 120 "${SIGNED_TMP}/cosign" verify-blob \
+            --certificate "${SIGNED_TMP}/checksums.txt.pem" \
+            --signature "${SIGNED_TMP}/checksums.txt.sig" \
+            --certificate-identity "https://github.com/trufflesecurity/trufflehog/.github/workflows/release.yml@refs/tags/${TRUFFLEHOG_TAG}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "${SIGNED_TMP}/checksums.txt" &&
+        # Exact-match lookup: fails on a missing entry, not only a wrong hash
+        awk -v f="${TRUFFLEHOG_TARBALL}" -v d="${SIGNED_TMP}" \
+            '{ sub(/^\*/, "", $2) } $2 == f { print $1 "  " d "/" f; found = 1 } END { exit !found }' \
+            "${SIGNED_TMP}/checksums.txt" | sha256sum -c - &&
+        tar -xzf "${SIGNED_TMP}/${TRUFFLEHOG_TARBALL}" -C "${SIGNED_TMP}" trufflehog &&
+        install -m 0755 "${SIGNED_TMP}/trufflehog" /usr/local/bin/trufflehog
+    } || log "warning: trufflehog install failed, continuing"
+) &
+SIGNED_PID=$!
 
 # uv is already pre-installed in cloud sessions, but the snapshot can lag
 # upstream releases enough to warn on directives (e.g. `system-certs`) that
@@ -246,7 +265,7 @@ TRUFFLEHOG_PID=$!
 ) &
 UV_PID=$!
 
-wait "$APT_PID" "$ACTIONLINT_PID" "$LEFTHOOK_PID" "$HADOLINT_PID" "$TRUFFLEHOG_PID" "$UV_PID"
+wait "$APT_PID" "$LEFTHOOK_PID" "$HADOLINT_PID" "$SIGNED_PID" "$UV_PID"
 
 # The image ships Node 24 in /opt/node24 beside its default Node 22, which
 # current Renovate can't run on. The session's PATH is baked into
