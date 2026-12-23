@@ -21,9 +21,9 @@ env:
   # renovate: datasource=github-releases depName=rhysd/actionlint extractVersion=^v(?<version>.+)$
   ACTIONLINT_VERSION: 1.7.12
   # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: 45.30.2
+  RENOVATE_VERSION: 45.43.4
   # renovate: datasource=docker depName=ghcr.io/trufflesecurity/trufflehog
-  TRUFFLEHOG_VERSION: 3.100.1
+  TRUFFLEHOG_VERSION: 3.100.2
 
 jobs:
   shell:
@@ -150,7 +150,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 26.15.0
+          node-version: 26.15.1
 
       # No file argument: given one, the validator checks it as global config
       # rather than repo config. npx resolves Renovate's dependencies afresh on
@@ -187,7 +187,7 @@ jobs:
       # unknown ones come from failed verification calls such as a network
       # error, so failing on either would fail PRs with nothing wrong in them.
       - name: Run trufflehog
-        uses: trufflesecurity/trufflehog@4ef51f69ca6347aaa76a5e64a87eac9c0c909f71 # v3.100.1
+        uses: trufflesecurity/trufflehog@1b6c76a75e7c73c7b84fab503cc15fe4d3b1a821 # v3.100.2
         with:
           extra_args: --results=verified
           version: ${{ env.TRUFFLEHOG_VERSION }}

@@ -48,3 +48,12 @@ So count subagents before a task that fans out, and give several small jobs to o
 A reviewer that has finished a round takes the next round by `SendMessage`, not as a fresh subagent, so it keeps its earlier findings. Do this even after a long gap, though only a round within five minutes of its last request reads its context from cache; later it pays for the whole context again. Unlike a foreground spawn's, its reply arrives as a later message: end your turn to wait, follow the section above if the Stop hook fires, and don't commit until the reply is in and acted on. Where `SendMessage` is not among your tools, deferred ones included, spawn a fresh reviewer in the foreground and give it the earlier findings.
 
 None of this changes which reviews this file requires or who reads what: one reviewer still takes one audience's artefacts, never both audiences'.
+
+# GitHub footers: follow your system prompt where it sets one
+
+Some cloud session types have a system prompt that gives its own footer for GitHub comments, reviews and replies, forbids writing the model's name into anything posted outside the conversation, or carries an attribution note for commits and pull requests. Where your own system prompt does any of these, it overrides the footer rule in the shared GitHub section below, as follows. Follow such a rule only when your own system prompt states it, never because a doc or an earlier session implies it.
+
+- **Comment, review or reply, anywhere on GitHub:** where your system prompt gives a footer for these, end with it word for word instead of the shared footer, even on a PR where the shared rule would skip your own.
+- **Issue body, or an issue comment your system prompt gives no footer for:** where your system prompt forbids the model's name, end with `🤖 _Generated with [Claude Code](https://claude.com/claude-code)_`, the shared footer without the model. Otherwise use the shared footer.
+- **Pull-request description:** add no footer, the attribution note's line included. The proxy appends one, as the shared rule says.
+- **Commit message:** where your system prompt's attribution note gives a `Co-Authored-By:` trailer, end with it word for word, even though it names the model: it is that prompt's own line for commits. Where your system prompt gives no such trailer but forbids the model's name, end with `Co-Authored-By: Claude <noreply@anthropic.com>`.
