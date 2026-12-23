@@ -39,13 +39,15 @@ If the hook fires while such a subagent is still running in the background, don'
 
 # Subagents: the cost depends on the type
 
-A fresh subagent loads context before it reads anything. In December 2026, with 12 project `CLAUDE.md` files loaded, its first request was about 136,000 input tokens for `general-purpose` and `claude`, 57,000 for `Explore` and `Plan`, which get no `CLAUDE.md`, global or project, and 4,500 for `web-fetch`. A session with less attached carries less, but the rules below hold there too. A large fan-out can hit the account's spend limit, which stops every running subagent mid-task.
+A fresh subagent loads context before it reads anything: tens of thousands of input tokens for most types, and over 100,000 for `general-purpose` or `claude` in a session with many repositories attached. `Explore` and `Plan` load markedly less, because they get no `CLAUDE.md`, global or project. A session with less attached carries less, but the rules below hold there too. A large fan-out can hit the account's spend limit, which stops every running subagent mid-task.
+
+The measured figures, the Claude Code version they were measured on, and how to re-measure them are in todofixthis/config-claude-code-cloud's `docs/subagent-context.md`. Read it only to change this section: the rules below don't depend on the exact figures.
 
 Use `Explore` for a code search, unless doing the search right depends on a rule from a `CLAUDE.md`.
 
 So count subagents before a task that fans out, and give several small jobs to one subagent, in one brief, unless a job must stay ignorant of another's inputs. Put no more than about five in a brief, since a subagent stopped mid-task can lose them all. Where one task would still take more than ten subagents in all, say the count and what the subagents are for in your message before you start them, then start them.
 
-A reviewer that has finished a round takes the next round by `SendMessage`, not as a fresh subagent, so it keeps its earlier findings. Do this even after a long gap, though only a round within five minutes of its last request reads its context from cache; later it pays for the whole context again. Unlike a foreground spawn's, its reply arrives as a later message: end your turn to wait, follow the section above if the Stop hook fires, and don't commit until the reply is in and acted on. Where `SendMessage` is not among your tools, deferred ones included, spawn a fresh reviewer in the foreground and give it the earlier findings.
+A reviewer that has finished a round takes the next round by `SendMessage`, not as a fresh subagent, so it keeps its earlier findings. Do this even after a long gap, though only a round sent within a few minutes of its last request reads its context from cache; later it pays for the whole context again. Unlike a foreground spawn's, its reply arrives as a later message: end your turn to wait, follow the section above if the Stop hook fires, and don't commit until the reply is in and acted on. Where `SendMessage` is not among your tools, deferred ones included, spawn a fresh reviewer in the foreground and give it the earlier findings.
 
 None of this changes which reviews this file requires or who reads what: one reviewer still takes one audience's artefacts, never both audiences'.
 
