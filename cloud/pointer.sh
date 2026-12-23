@@ -2,7 +2,7 @@
 # Paste this file's content, verbatim, into the cloud environment's
 # "Setup script" field at claude.ai/code.
 #
-# Bootstrap version: 2026-12-20-8eef181
+# Bootstrap version: 2026-12-23-b17efda
 #
 # The hash is main's HEAD when the version was bumped, so it trails the
 # commit that carries it by one.

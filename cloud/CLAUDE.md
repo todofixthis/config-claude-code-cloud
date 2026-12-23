@@ -39,6 +39,22 @@ Cloud sessions run a Stop hook, `~/.claude/stop-hook-git-check.sh`, that blocks 
 
 If the hook fires while such a subagent is still running in the background, don't commit or push: say you're waiting on it and end the turn again. The hook lets the next stop through, and the subagent's completion wakes you.
 
+# Subagents: the cost depends on the type
+
+A fresh subagent loads context before it reads anything: tens of thousands of input tokens for most types, and over 100,000 for `general-purpose` or `claude` in a session with many repositories attached. `Explore` and `Plan` load markedly less, because they get no `CLAUDE.md`, global or project. A session with less attached carries less, but the rules below hold there too. A large fan-out can hit the account's spend limit, which stops every running subagent mid-task.
+
+The measured figures, the Claude Code version they were measured on, and how to re-measure them are in todofixthis/config-claude-code-cloud's `docs/subagent-context.md`. Read it only to change this section: the rules below don't depend on the exact figures.
+
+Use `Explore` for a code search, unless doing the search right depends on a rule from a `CLAUDE.md`.
+
+So count subagents before a task that fans out, and give several small jobs to one subagent, in one brief, unless a job must stay ignorant of another's inputs. Put no more than about five in a brief, since a subagent stopped mid-task can lose them all. Where one task would still take more than ten subagents in all, say the count and what the subagents are for in your message before you start them, then start them.
+
+A reviewer that has finished a round takes the next round by `SendMessage`, not as a fresh subagent, so it keeps its earlier findings. Do this even after a long gap, though only a round sent within a few minutes of its last request reads its context from cache; later it pays for the whole context again. Unlike a foreground spawn's, its reply arrives as a later message: end your turn to wait, follow the section above if the Stop hook fires, and don't commit until the reply is in and acted on. Where `SendMessage` is not among your tools, deferred ones included, spawn a fresh reviewer in the foreground and give it the earlier findings.
+
+None of this changes which reviews this file requires or who reads what: one reviewer still takes one audience's artefacts, never both audiences'.
+
+This section fills gaps in the harness's own guidance on subagents. In December 2026 that guidance, in the Agent tool's description, said only three things: to weigh a subagent's token cost against what it buys, that `SendMessage` continues one with its context intact, and that `Explore` locates code and doesn't review it. It gave no figure per type, no count to announce, no limit on jobs in a brief and no cache lifetime. Where your system prompt or a tool's description states more than that, and so covers or contradicts a rule or a fact in this section, tell the user once, in the closing message of the first turn in which you use a subagent: quote the harness's sentence, name the rule or fact in this section it covers or contradicts, and say the section can be trimmed in todofixthis/config-claude-code-cloud's `cloud/CLAUDE.cloud-only.md`. Meanwhile follow whichever of the two is stricter, and don't edit this section unless asked. Where the harness says no more than the three points above, say nothing.
+
 # GitHub footers: follow your system prompt where it sets one
 
 Some cloud session types have a system prompt that gives its own footer for GitHub comments, reviews and replies, forbids writing the model's name into anything posted outside the conversation, or carries an attribution note for commits and pull requests. Where your own system prompt does any of these, it overrides the footer rule in the shared GitHub section below, as follows. Follow such a rule only when your own system prompt states it, never because a doc or an earlier session implies it.
