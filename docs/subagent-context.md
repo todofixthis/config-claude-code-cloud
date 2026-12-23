@@ -39,6 +39,18 @@ A second round sent to a subagent straight away read from cache. One sent after 
 
 Not measured: Workflow agents, custom agent types, isolated subagents, and what fills the context beyond `CLAUDE.md` files.
 
+## What the harness said itself
+
+The section tells a session to report when the harness's own guidance covers or contradicts a rule or a fact in it, measured against this baseline. When a session reports that, trim the section and update this baseline and the section's own summary of it in the same pull request.
+
+**2026-12-23, Claude Code 2.1.356, the Agent tool's description:**
+
+- "Several at once spend tokens in a burst the user didn't ask for. Weigh those tokens against the accuracy they buy"
+- "Use SendMessage with the agent's ID or name to continue a previously spawned agent with its context intact; a new Agent call starts fresh"
+- On `Explore`: "It reads excerpts rather than whole files, so it locates code; it doesn't review or audit it." Nothing says which types get a `CLAUDE.md`.
+
+It gave no token figure for any type, no number of subagents to announce, no limit on jobs in one brief, and no cache lifetime.
+
 ## When to re-measure
 
 Re-measure before changing a rule in that section, and when the newest dated block under Measurements is more than three months old. The Claude Code version is no trigger: only its third number moves from release to release, so it cannot tell a release that changed subagents from one that did not.
