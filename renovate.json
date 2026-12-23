@@ -5,7 +5,7 @@
       "customType": "regex",
       "datasourceTemplate": "github-releases",
       "depNameTemplate": "sigstore/cosign",
-      "description": "Track cloud/setup.sh's cosign pin, which follows todofixthis/config-paddock's COSIGN_VERSION.",
+      "description": "Track cloud/setup.sh's cosign pin, which ci.yml reads too and which follows todofixthis/config-paddock's COSIGN_VERSION.",
       "managerFilePatterns": [
         "/^cloud/setup\\.sh$/"
       ],
@@ -63,12 +63,12 @@
       ]
     },
     {
-      "description": "Remind that cloud/setup.sh installs the actionlint ci.yml pins, so a bump reaches sessions only once setup re-runs.",
+      "description": "Remind that cloud/setup.sh installs the arbitre ci.yml pins, so a bump reaches sessions only once setup re-runs.",
       "matchDepNames": [
-        "rhysd/actionlint"
+        "jdx/arbitre"
       ],
       "prBodyNotes": [
-        "⚠️ cloud/setup.sh installs this actionlint too. Sessions keep the old release until the ~7-day setup cache rebuild. To apply it sooner, bump `cloud/pointer.sh`'s version comment in a follow-up PR after merging, then re-paste it into the environment's Setup script field (README.md, \"Making changes\")."
+        "⚠️ cloud/setup.sh installs this arbitre too. Sessions keep the old release until the ~7-day setup cache rebuild. To apply it sooner, bump `cloud/pointer.sh`'s version comment in a follow-up PR after merging, then re-paste it into the environment's Setup script field (README.md, \"Making changes\")."
       ]
     },
     {
