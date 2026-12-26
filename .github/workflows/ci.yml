@@ -21,7 +21,7 @@ env:
   # renovate: datasource=github-releases depName=jdx/arbitre extractVersion=^v(?<version>.+)$
   ARBITRE_VERSION: 3.1.0
   # renovate: datasource=npm depName=renovate
-  RENOVATE_VERSION: 45.43.4
+  RENOVATE_VERSION: 45.49.8
   # renovate: datasource=docker depName=ghcr.io/trufflesecurity/trufflehog
   TRUFFLEHOG_VERSION: 3.100.2
 
