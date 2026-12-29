@@ -19,7 +19,7 @@ env:
   # sessions. The Workflows job checks it still can: keep it unquoted, with no
   # trailing comment, and don't add another ARBITRE_VERSION key to this file.
   # renovate: datasource=github-releases depName=jdx/arbitre extractVersion=^v(?<version>.+)$
-  ARBITRE_VERSION: 3.1.0
+  ARBITRE_VERSION: 3.2.0
   # renovate: datasource=npm depName=renovate
   RENOVATE_VERSION: 45.54.4
   # renovate: datasource=docker depName=ghcr.io/trufflesecurity/trufflehog
